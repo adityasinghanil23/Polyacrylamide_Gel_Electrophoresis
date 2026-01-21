@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>PAGE – Polyacrylamide Gel Electrophoresis</title>
+
+<style>
+body{
+  margin:0;
+  background:#050505;
+  font-family:Segoe UI, Arial;
+  color:#e0e0e0;
+}
+.container{
+  display:flex;
+  flex-direction:column;
+  align-items:center;
+  padding:20px;
+}
+
+/* HEADER */
+.header{
+  font-size:28px;
+  font-weight:700;
+  color:#7fcaff;
+  margin-bottom:15px;
+  text-align:center;
+}
+
+/* GEL */
+.gel-box{
+  width:95vw;
+  max-width:1200px;
+  height:460px;
+  background:#0b1a2a;
+  border-radius:18px;
+  box-shadow:0 0 40px #00ffff55;
+}
+.gel{
+  margin:15px;
+  height:calc(100% - 30px);
+  background:linear-gradient(#071f35,#020a12);
+  border-radius:14px;
+  display:flex;
+  justify-content:space-evenly;
+  padding-top:20px;
+}
+
+/* LANES */
+.lane{
+  width:120px;
+  height:100%;
+  position:relative;
+  border-left:1px solid #ffffff22;
+  border-right:1px solid #ffffff22;
+}
+
+/* WELL */
+.well{
+  width:80px;
+  height:10px;
+  background:#000;
+  margin:0 auto;
+  border-radius:0 0 6px 6px;
+}
+
+/* BAND */
+.band{
+  width:80px;
+  height:8px;
+  position:absolute;
+  left:20px;
+  border-radius:6px;
+}
+
+/* LABEL */
+.label{
+  position:absolute;
+  left:20px;
+  font-size:12px;
+  color:#fff;
+  width:80px;
+  text-align:center;
+}
+
+/* CONTROLS */
+.controls{
+  width:95vw;
+  max-width:1200px;
+  margin-top:20px;
+}
+label{
+  font-size:14px;
+  display:flex;
+  justify-content:space-between;
+}
+input{width:100%;}
+button{
+  width:100%;
+  padding:12px;
+  margin:6px 0;
+  background:linear-gradient(90deg,#00a2ff,#00ffd5);
+  border:none;
+  font-weight:bold;
+  cursor:pointer;
+}
+.status{
+  margin-top:10px;
+  font-size:14px;
+  text-align:center;
+}
+</style>
+</head>
+
+<body>
+
+<div class="container">
+
+<!-- HEADER -->
+<div class="header">
+  PAGE – Polyacrylamide Gel Electrophoresis
+</div>
+
+<!-- GEL -->
+<div class="gel-box">
+  <div class="gel" id="gel"></div>
+</div>
+
+<!-- CONTROLS -->
+<div class="controls">
+
+  <label>
+    Gel Percentage (%)
+    <span id="gelValue">10%</span>
+  </label>
+  <input type="range" id="gelPercent" min="8" max="15" value="10" oninput="updateValues()">
+
+  <label>
+    Voltage (V)
+    <span id="voltValue">100 V</span>
+  </label>
+  <input type="range" id="voltage" min="60" max="150" value="100" oninput="updateValues()">
+
+  <button onclick="runPAGE()">Run Electrophoresis</button>
+  <button onclick="resetAll()">Reset</button>
+
+  <div class="status" id="status">Electrophoresis ready</div>
+</div>
+
+<!-- PROTEIN EXAMPLES -->
+<div style="
+  width:95vw;
+  max-width:1200px;
+  margin-top:25px;
+  background:#081a2a;
+  border-radius:14px;
+  padding:18px;
+  box-shadow:0 0 20px #00ffff33;
+  font-size:14px;
+">
+  <h3 style="margin-top:0; color:#7fcaff;">
+    Examples of Proteins Represented in the Simulation
+  </h3>
+
+  <p><span style="color:#2563eb;">⬤</span> <b>180 kDa (Large):</b> Myosin heavy chain</p>
+  <p><span style="color:#3b82f6;">⬤</span> <b>120 kDa (Large):</b> β-Galactosidase subunit</p>
+  <p><span style="color:#22d3ee;">⬤</span> <b>95 kDa (Medium):</b> Heat Shock Protein 90 (HSP90)</p>
+  <p><span style="color:#38bdf8;">⬤</span> <b>70 kDa (Medium):</b> Heat Shock Protein 70 (HSP70)</p>
+  <p><span style="color:#4ade80;">⬤</span> <b>40 kDa (Small):</b> Actin</p>
+  <p><span style="color:#22c55e;">⬤</span> <b>20 kDa (Small):</b> Lysozyme</p>
+</div>
+
+</div>
+
+<script>
+const gel = document.getElementById("gel");
+const status = document.getElementById("status");
+const gelValue = document.getElementById("gelValue");
+const voltValue = document.getElementById("voltValue");
+
+/* PROTEINS: ONE PER WELL */
+const proteins = [
+  {mw:180, color:"#2563eb"},
+  {mw:120, color:"#3b82f6"},
+  {mw:95,  color:"#22d3ee"},
+  {mw:70,  color:"#38bdf8"},
+  {mw:40,  color:"#4ade80"},
+  {mw:20,  color:"#22c55e"}
+];
+
+const lanes=[];
+const startY = 50;
+const endY = 380;
+let running=false;
+
+/* UPDATE SLIDER VALUES */
+function updateValues(){
+  gelValue.innerText = gelPercent.value + "%";
+  voltValue.innerText = voltage.value + " V";
+}
+
+/* INIT LANES */
+proteins.forEach(p=>{
+  const lane=document.createElement("div");
+  lane.className="lane";
+
+  const well=document.createElement("div");
+  well.className="well";
+  lane.appendChild(well);
+
+  const band=document.createElement("div");
+  band.className="band";
+  band.style.background=p.color;
+  band.y=startY;
+  band.style.top=band.y+"px";
+  band.speedBase = 120 / p.mw;
+  lane.appendChild(band);
+
+  const label=document.createElement("div");
+  label.className="label";
+  label.style.top=(startY-16)+"px";
+  label.innerText=p.mw+" kDa";
+  lane.appendChild(label);
+
+  lane.band=band;
+  lane.label=label;
+
+  gel.appendChild(lane);
+  lanes.push(lane);
+});
+
+/* RUN ELECTROPHORESIS */
+function runPAGE(){
+  if(running) return;
+  running=true;
+  status.innerText="Electrophoresis running…";
+
+  function step(){
+    lanes.forEach(lane=>{
+      const speed =
+        lane.band.speedBase *
+        (voltage.value / gelPercent.value) *
+        0.35;
+
+      lane.band.y += speed;
+      if(lane.band.y > endY) lane.band.y = endY;
+
+      lane.band.style.top = lane.band.y+"px";
+      lane.label.style.top = (lane.band.y-16)+"px";
+    });
+
+    if(running) requestAnimationFrame(step);
+  }
+  step();
+}
+
+/* RESET */
+function resetAll(){
+  running=false;
+  lanes.forEach(l=>{
+    l.band.y=startY;
+    l.band.style.top=startY+"px";
+    l.label.style.top=(startY-16)+"px";
+  });
+  status.innerText="Electrophoresis ready";
+}
+
+/* INITIAL VALUES */
+updateValues();
+</script>
+
+</body>
+</html>
